@@ -1,102 +1,53 @@
-# Heart Disease Prediction System
+# Heart Disease Risk Model
 
-## 🏥 Project Overview
-An intelligent health assessment tool that predicts the risk of heart disease using machine learning algorithms based on various health metrics and patient information.
+Estimates the chance of heart disease from 13 clinical measurements, using logistic regression.
 
-## ✨ Key Features
-- **Advanced ML Model**: Voting Classifier combining multiple algorithms
-- **Comprehensive Health Metrics**: 13 different health parameters
-- **Web-based Interface**: Easy-to-use Flask application
-- **Instant Risk Assessment**: Real-time prediction with detailed feedback
+![Screenshot](docs/screenshot.png)
 
-## 🔬 Health Parameters Analyzed
-1. Age
-2. Gender
-3. Chest Pain (CP) Level
-4. Resting Blood Pressure (Trest BPS)
-5. Cholesterol Level
-6. Fasting Blood Sugar (FBS)
-7. Resting ECG Results
-8. Maximum Heart Rate (Thalach)
-9. Exercise Induced Angina (Exang)
-10. ST Depression (Old Peak)
-11. Slope of Peak Exercise ST Segment
-12. Number of Major Vessels (CA)
-13. Thalassemia (Thal)
+## Run it
 
-## 🛠️ Technical Stack
-- **Language**: Python 3.x
-- **Web Framework**: Flask
-- **ML Libraries**: Scikit-learn, Pandas, NumPy
-- **Model**: Ensemble Voting Classifier
-- **Visualization**: Matplotlib, Seaborn
+You need Python 3.13.
 
-## 📊 Machine Learning Approach
-- **Ensemble Method**: Voting Classifier
-- **Base Models**: Logistic Regression, SVM, KNN, Decision Tree, Random Forest, Gradient Boosting
-- **Data Processing**: StandardScaler, Feature Engineering
-- **Evaluation Metrics**: Accuracy, Precision, Recall, F1-Score
-
-## 🚀 Getting Started
-
-### Installation
 ```bash
-# Clone the repository
-git clone <repository-url>
-
-# Install dependencies
 pip install -r requirements.txt
-```
-
-### Running the Application
-```bash
 python app.py
 ```
-Access at: `http://localhost:5002`
 
-## 📁 File Structure
+Open http://localhost:5002.
+
+## Accuracy
+
+Average of 5-fold cross-validation, where each record is scored by a model that never saw it:
+
+- Accuracy: 0.851
+- ROC AUC: 0.918
+
+This is a learning project, not medical advice. Please see a doctor about any health concern.
+
+## Train it again
+
+```bash
+python train.py
 ```
-├── app.py                  # Flask web application
-├── templates/
-│   ├── home.html          # Input form interface
-│   └── display.html       # Prediction results
-├── model.pkl              # Trained voting classifier
-├── heart.csv              # Training dataset
-└── Untitled.ipynb         # Model development notebook
+
+This reads `data/heart.csv`, prints the scores above and saves `model.joblib`.
+
+## Tests
+
+```bash
+pip install pytest
+python -m pytest
 ```
 
-## 🎯 How to Use
-1. Navigate to the web interface
-2. Enter your health metrics:
-   - Basic information (age, gender)
-   - Clinical measurements (BP, cholesterol, etc.)
-   - Test results (ECG, heart rate, etc.)
-3. Submit the form
-4. Receive instant risk assessment
+## Files
 
-## ⚕️ Medical Disclaimer
-**IMPORTANT**: This tool is for educational purposes only and should NOT be used for medical diagnosis. Always consult qualified healthcare professionals for medical advice and treatment decisions.
+| File | What it does |
+| --- | --- |
+| `app.py` | The web page |
+| `fields.py` | The questions on the form |
+| `train.py` | Trains and scores the model |
+| `notebooks/exploration.ipynb` | The first experiments that led to this app |
 
-## 📈 Model Insights
-- Trained on comprehensive heart disease dataset
-- Multiple algorithm comparison for best performance
-- Grid search hyperparameter tuning
-- Cross-validation for robust performance
+## Licence
 
-## 🔐 Privacy & Security
-- No data is stored permanently
-- All predictions are processed in real-time
-- Patient privacy is maintained
-
-## 👨‍💻 Development
-This project demonstrates:
-- End-to-end ML pipeline development
-- Ensemble learning techniques
-- Web application deployment
-- Healthcare data analysis
-
-## 📝 License
-MIT License
-
----
-**Reminder**: This is a demonstration project for learning purposes. For actual health concerns, please consult medical professionals.
+Code: MIT, © 2026 Shabbir Ezzuddin Malegaonwala. The data set is a public one and belongs to its authors.

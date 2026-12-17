@@ -1,77 +1,59 @@
-from flask import Flask, render_template, request
+"""Web page for the model. Run: python app.py"""
+
+import math
+from pathlib import Path
+
+import joblib
 import pandas as pd
-import pickle
-import os
+from flask import Flask, render_template, request
 
-# Initialize Flask application
+from fields import COLUMNS, FIELDS
+
 app = Flask(__name__)
+model = joblib.load(Path(__file__).parent / "model.joblib")
 
-# Load the trained model
-def analyze_heart_risk(patient_data):
-    """
-    Analyze heart disease risk using trained voting classifier
-    
-    Args:
-        patient_data (DataFrame): Patient health metrics
-    
-    Returns:
-        str: Risk assessment message
-    """
-    try:
-        model_path = os.path.join(os.path.dirname(__file__), "model.pkl")
-        voting_classifier = pickle.load(open(model_path, "rb"))
 
-        prediction = voting_classifier.predict(patient_data)[0]
+def read_form(form):
+    """Returns the checked values, or raises ValueError with a message for the visitor."""
+    values = {}
+    for field in FIELDS:
+        raw = form.get(field["name"], "").strip()
+        if field["kind"] == "choice":
+            if raw not in field["options"]:
+                raise ValueError(f"Please choose a value for “{field['label']}”.")
+            values[field["name"]] = raw
+            continue
+        try:
+            number = float(raw)
+        except ValueError:
+            number = math.nan
+        # A missing number fails this check too.
+        if not field["min"] <= number <= field["max"]:
+            raise ValueError(f"“{field['label']}” must be between {field['min']} and {field['max']}.")
+        values[field["name"]] = number
+    return values
 
-        if prediction == 1:
-            return "⚠️ Risk Alert: Based on your health metrics, there's an elevated risk of heart disease. Please consult a healthcare professional for a comprehensive evaluation. 🏥"
-        else:
-            return "✅ Good News: Your health metrics indicate a lower risk of heart disease. Keep maintaining a healthy lifestyle! 💚"
-    
-    except Exception as e:
-        return f"Error in analysis: {str(e)}"
 
-@app.route("/")
+def predict(values):
+    row = pd.DataFrame([values], columns=COLUMNS)
+    risk = float(model.predict_proba(row)[0][1])
+    headline = "Higher risk pattern" if risk >= 0.5 else "Lower risk pattern"
+    return {"headline": headline, "detail": f"Model estimate: {risk:.0%} chance of heart disease."}
+
+
+@app.route("/", methods=["GET", "POST"])
 def home():
-    """Render the home page"""
-    return render_template("home.html")
+    entered = {field["name"]: str(field["default"]) for field in FIELDS}
+    result = error = None
+    if request.method == "POST":
+        entered |= request.form.to_dict()
+        try:
+            result = predict(read_form(request.form))
+        except ValueError as problem:
+            error = str(problem)
+    page = render_template("index.html", fields=FIELDS, entered=entered, result=result, error=error)
+    return page, 400 if error else 200
 
-@app.route("/predict", methods=["POST"])
-def assess_risk():
-    """Process patient data and return heart disease risk assessment"""
-    try:
-        # Extract and validate patient health metrics
-        patient_metrics = [
-            float(request.form["Age"]),
-            int(request.form["Gender"]),
-            int(request.form["CP_Level"]),
-            int(request.form["Trest_BPS_Level"]),
-            int(request.form["Cholestrol_Level"]),
-            int(request.form["FBS_Level"]),
-            int(request.form["Resting_ECG_Levels"]),
-            int(request.form["Thalach_Levels"]),
-            int(request.form["Exang_Levels"]),
-            float(request.form["Old_Peak_History_Recorded"]),
-            int(request.form["Slope_Levels"]),
-            int(request.form["CA_Levels"]),
-            int(request.form["Thal_Levels"])
-        ]
-
-        # Create DataFrame with proper column names
-        patient_df = pd.DataFrame(
-            data=[patient_metrics],
-            columns=['Age', 'Gender', 'CP Level', 'Trest BPS Level', 'Cholestrol Level', 'FBS Level',
-                    'Resting ECG Levels', 'Thalach Levels', 'Exang Levels', 'Old Peak History Recorded',
-                    'Slope Levels', 'CA Levels', 'Thal Levels']
-        )
-
-        # Get risk assessment
-        result = analyze_heart_risk(patient_df)
-        return render_template("display.html", data=result)
-    
-    except Exception as e:
-        error_msg = f"An error occurred during analysis: {str(e)}"
-        return render_template("display.html", data=error_msg)
 
 if __name__ == "__main__":
-    app.run(debug=True, host='0.0.0.0', port=5002)
+    app.run(port=5002)
